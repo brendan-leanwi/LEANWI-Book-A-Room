@@ -27,18 +27,6 @@ function leanwi_get_available_times() {
     $day_of_week = date('l', strtotime($selected_date));
     $current_month_day = date('m-d', strtotime($selected_date));
 
-    // Step 1: Check for full-day closures
-    $full_day_closed = $wpdb->get_var($wpdb->prepare("
-        SELECT COUNT(*) FROM {$closings_table}
-        WHERE start_date = %s AND end_date = %s
-        AND start_time = '00:00:00' AND end_time = '23:59:00'
-        AND (%d = -1 OR venue_id = %d OR venue_id = -1)
-    ", $selected_date, $selected_date, $venue_id, $venue_id));
-
-    if ($full_day_closed > 0) {
-        wp_send_json_success([]); // Return no available slots
-    }
-
     // Step 2: Fetch general hours
     $hours = $wpdb->get_row(
         $wpdb->prepare("
@@ -76,13 +64,12 @@ function leanwi_get_available_times() {
         ARRAY_A
     );
 
-    // Step 4: Fetch partial-day closures for this date
+    // Include every closure intersecting this date, not just single-day closures.
     $closures = $wpdb->get_results($wpdb->prepare("
-        SELECT start_time, end_time FROM {$closings_table}
-        WHERE start_date = %s AND end_date = %s
-        AND (%d = -1 OR venue_id = %d OR venue_id = -1)
-        AND NOT (start_time = '00:00:00' AND end_time = '23:59:00')
-    ", $selected_date, $selected_date, $venue_id, $venue_id), ARRAY_A);
+        SELECT start_date, end_date, start_time, end_time FROM {$closings_table}
+        WHERE start_date <= %s AND end_date >= %s
+        AND (venue_id = %d OR venue_id = -1)
+    ", $selected_date, $selected_date, $venue_id), ARRAY_A);
 
     // Step 5: Generate available slots
     $slots_with_booking_status = [];
@@ -118,8 +105,8 @@ function leanwi_get_available_times() {
 
         // Check against closure periods
         foreach ($closures as $closure) {
-            $closure_start = new \DateTime("{$selected_date} {$closure['start_time']}");
-            $closure_end = new \DateTime("{$selected_date} {$closure['end_time']}");
+            $closure_start = new \DateTime($closure['start_date'] . ' ' . $closure['start_time']);
+            $closure_end = new \DateTime($closure['end_date'] . ' ' . $closure['end_time']);
 
             if ($start_time < $closure_end && $slot_end_time > $closure_start) {
                 $is_closed = true;

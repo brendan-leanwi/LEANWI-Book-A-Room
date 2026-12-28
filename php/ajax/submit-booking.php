@@ -151,6 +151,21 @@ function leanwi_submit_booking() {
         }
     }
 
+    // Recheck closures before changing any existing booking or inserting a new one.
+    // The submitted end_time is the last selected slot's start; use its adjusted end.
+    if ($success) {
+        $overlapping_closure = $wpdb->get_var($wpdb->prepare("
+            SELECT COUNT(*) FROM {$wpdb->prefix}leanwi_booking_venue_closings
+            WHERE (venue_id = %d OR venue_id = -1)
+            AND TIMESTAMP(start_date, start_time) < %s
+            AND TIMESTAMP(end_date, end_time) > %s
+        ", $venue_id, $adjusted_end_time, $startDateTime->format('Y-m-d H:i:s')));
+        if ($overlapping_closure > 0) {
+            $success = false;
+            $errorMessage = 'The venue is closed during the selected booking time. Please choose another date or time.';
+        }
+    }
+
     if ($success) {
         $participant_table = $wpdb->prefix . 'leanwi_booking_participant';
 

@@ -232,8 +232,10 @@ document.addEventListener("DOMContentLoaded", function () {
         let selectedDayElement = null; // Stores the selected day element for later
         function updateCalendar(venueId, callback) {
             document.body.style.cursor = 'wait';
-            // Fetch the available days for the venue
-            fetch(`${bookingSettings.ajax_url}?action=leanwi_get_available_days&venue_id=${venueId}`)
+            // Request closures for the month being displayed, including date ranges.
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            fetch(`${bookingSettings.ajax_url}?action=leanwi_get_available_days&venue_id=${venueId}&year=${year}&month=${month + 1}`)
                 .then(response => {
                     if (!response.ok) {
                         throw new Error(`HTTP error! Status: ${response.status}`);
@@ -247,6 +249,11 @@ document.addEventListener("DOMContentLoaded", function () {
                         return;
                     }
 
+                    // Ignore an older response before changing the displayed calendar.
+                    if (year !== currentMonth.getFullYear() || month !== currentMonth.getMonth()) {
+                        return;
+                    }
+
                     const { available_days: availableDays, closure_dates: closureDates } = fetched_available_days_data.data;
 
                     const calendar = document.getElementById('calendar');
@@ -257,9 +264,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     // Clear existing content
                     calendar.innerHTML = '';
         
-                    // Get the year and month we're currently viewing
-                    const year = currentMonth.getFullYear();
-                    const month = currentMonth.getMonth();
                     const monthName = currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
                     currentMonthDisplay.textContent = monthName;
                     announceCalendarStatus("Now showing " + monthName);
