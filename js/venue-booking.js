@@ -9,6 +9,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const highlightedButtonBorderColor = bookingSettings.highlightedButtonBorderColor || '#ff9800';
     const highlightedButtonTextColor = bookingSettings.highlightedButtonTextColor || '#000000';
 
+    // Booking-reference links can call updateCalendar() during startup.
+    // Initialize its state before processing any URL parameters.
+    let currentMonth = new Date(); // The month that is currently being displayed
+    let maxMonths = !isBookingStaff ? bookingSettings.maxMonths : 15;
+    let currentDetailsDate = new Date();
+
     // Function to extract query parameters from the URL
     function getQueryParam(param) {
         const urlParams = new URLSearchParams(window.location.search);
@@ -44,10 +50,6 @@ document.addEventListener("DOMContentLoaded", function () {
     document.documentElement.style.setProperty('--highlighted-button-bg', highlightedButtonBgColor);
     document.documentElement.style.setProperty('--highlighted-button-border', highlightedButtonBorderColor);
     document.documentElement.style.setProperty('--highlighted-button-text', highlightedButtonTextColor);
-
-    let currentMonth = new Date(); // The month that is currently being displayed
-    let maxMonths = !isBookingStaff ? bookingSettings.maxMonths : 15;
-    let currentDetailsDate = new Date();
 
     document.body.style.cursor = 'wait'; // Set cursor before fetch starts
     fetch(`${bookingSettings.ajax_url}?action=leanwi_get_venue_details&venue_id=${venueId}`)
